@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>User Dashboard - EventEase</title>
+  <style>
+    body {
+      margin: 0;
+      font-family: "Poppins", sans-serif;
+      background: linear-gradient(135deg, #667eea, #764ba2);
+      color: #333;
+    }
+
+    header {
+      background: #4e54c8;
+      color: white;
+      padding: 15px 30px;
+      text-align: center;
+      font-size: 1.8rem;
+      letter-spacing: 1px;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.2);
+    }
+
+    .container {
+      padding: 30px;
+    }
+
+    .event-list {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 20px;
+      margin-top: 20px;
+    }
+
+    .event-card {
+      background: white;
+      border-radius: 15px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+      padding: 20px;
+      transition: 0.3s ease;
+      text-align: center;
+    }
+
+    .event-card:hover {
+      transform: translateY(-5px);
+      box-shadow: 0 8px 18px rgba(0,0,0,0.2);
+    }
+
+    .event-card h3 {
+      margin: 0;
+      color: #4e54c8;
+    }
+
+    .event-card p {
+      margin: 6px 0;
+      color: #555;
+    }
+
+    .register-btn {
+      background: #4e54c8;
+      color: white;
+      border: none;
+      padding: 10px 20px;
+      border-radius: 25px;
+      cursor: pointer;
+      font-size: 1rem;
+      font-weight: 600;
+      margin-top: 10px;
+      transition: 0.3s;
+    }
+
+    .register-btn:hover {
+      background: #5f66e8;
+    }
+
+    .no-events {
+      text-align: center;
+      color: white;
+      margin-top: 50px;
+      font-size: 1.2rem;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    🎉 EventEase - User Dashboard
+  </header>
+
+  <div class="container">
+    <div id="userEventsContainer" class="event-list">
+      <!-- Events will appear here -->
+    </div>
+
+    <div id="noEventsMessage" class="no-events" style="display: none;">
+      <p>😕 No events available right now.</p>
+    </div>
+  </div>
+
+  <script>
+    document.addEventListener("DOMContentLoaded", loadAvailableEvents);
+
+    function loadAvailableEvents() {
+      console.log("📡 Fetching events...");
+
+      fetch("get_event1.php")
+        .then(response => response.json())
+        .then(data => {
+          console.log("✅ Response:", data);
+
+          const container = document.getElementById("userEventsContainer");
+          const noEventsMsg = document.getElementById("noEventsMessage");
+          container.innerHTML = "";
+
+          if (data.status !== "success" || !data.data || data.data.length === 0) {
+            noEventsMsg.style.display = "block";
+            return;
+          }
+
+          noEventsMsg.style.display = "none";
+
+          data.data.forEach(event => {
+            const card = document.createElement("div");
+            card.classList.add("event-card");
+            card.innerHTML = `
+              <h3>${event.title}</h3>
+              <p>${event.description}</p>
+              <p><strong>📅 Date:</strong> ${event.event_date}</p>
+              <p><strong>📍 Location:</strong> ${event.location}</p>
+              <button class="register-btn" onclick="registerForEvent(${event.id})">Register Now</button>
+            `;
+            container.appendChild(card);
+          });
+        })
+        .catch(error => {
+          console.error("❌ Error fetching events:", error);
+          document.getElementById("noEventsMessage").style.display = "block";
+        });
+    }
+
+    function registerForEvent(eventId) {
+      // Save selected event ID to localStorage for register_event.html to use
+      localStorage.setItem("selectedEventId", eventId);
+      window.location.href = "register_event.html";
+    }
+  </script>
+</body>
+</html>

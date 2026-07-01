@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Add Event - EventEase</title>
+
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css" />
+  <style>
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      background: linear-gradient(135deg, #667eea, #764ba2, #f093fb);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+    }
+    .event-form-container {
+      background: #fff;
+      padding: 30px;
+      border-radius: 12px;
+      width: 550px;
+      max-width: 95%;
+      box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+      overflow-y: auto;
+      max-height: 80vh;
+    }
+    h2 {
+      text-align: center;
+      color: #4e54c8;
+      margin-bottom: 20px;
+    }
+    label { display:block; margin:10px 0 5px; font-weight:bold; color:#333; }
+    input, textarea, select {
+      width:100%; padding:10px; margin-bottom:10px;
+      border:1px solid #ccc; border-radius:8px; font-size:14px;
+    }
+    textarea { resize:none; height:70px; }
+    .row { display:flex; gap:40px; }
+    .row div { flex:1; }
+    .btn-row { display:flex; gap:15px; margin-top:20px; }
+    button {
+      flex:1; padding:12px; border:none; border-radius:8px;
+      font-size:16px; cursor:pointer;
+    }
+    .btn-create { background:#4e54c8; color:#fff; }
+    .btn-create:hover { background:#373ebf; }
+    .btn-cancel { background:#e0e0e0; color:#333; }
+    .btn-cancel:hover { background:#c7c7c7; }
+    #map { height:300px; margin-top:10px; border-radius:8px; border:1px solid #ccc; }
+  </style>
+</head>
+<body>
+  <div class="event-form-container">
+    <h2>➕ Add New Event</h2>
+
+    <form id="eventForm">
+      <label>Event Title</label>
+      <input type="text" id="title" placeholder="Enter event title" required>
+
+      <label>Event Description</label>
+      <textarea id="description" placeholder="Describe your event"></textarea>
+
+      <div class="row">
+        <div>
+          <label>Event Date</label>
+          <input type="date" id="date">
+        </div>
+        <div>
+          <label>Event Time</label>
+          <input type="time" id="time">
+        </div>
+      </div>
+
+      <label>Venue/Location</label>
+      <input type="text" id="venue" placeholder="Enter event location">
+
+      <div id="map"></div>
+
+      <input type="hidden" id="latitude" name="latitude">
+      <input type="hidden" id="longitude" name="longitude">
+
+      <div class="row">
+        <div>
+          <label>Ticket Price (₹)</label>
+          <input type="number" id="price" value="0.00">
+        </div>
+        <div>
+          <label>Event Category</label>
+          <select id="category">
+            <option>Select Category</option>
+            <option>Conference</option>
+            <option>Workshop</option>
+            <option>Concert</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="btn-row">
+        <button type="submit" class="btn-create">Create</button>
+        <button type="button" class="btn-cancel" onclick="window.location.href='admin_dashboard.html'">Cancel</button>
+      </div>
+    </form>
+  </div>
+
+  <script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
+  <script>
+    // Map setup
+    const map = L.map('map').setView([20.5937, 78.9629], 5);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      attribution: '&copy; OpenStreetMap contributors'
+    }).addTo(map);
+    const marker = L.marker([20.5937, 78.9629], {draggable: true}).addTo(map);
+    marker.on('dragend', () => {
+      const latlng = marker.getLatLng();
+      document.getElementById('latitude').value = latlng.lat;
+      document.getElementById('longitude').value = latlng.lng;
+    });
+
+    // Geocode
+    document.getElementById('venue').addEventListener('change', function() {
+      const place = this.value;
+      if (place.length > 2) {
+        fetch(`https://nominatim.openstreetmap.org/search?format=json&q=${place}`)
+          .then(r => r.json())
+          .then(data => {
+            if (data.length > 0) {
+              const { lat, lon } = data[0];
+              map.setView([lat, lon], 13);
+              marker.setLatLng([lat, lon]);
+              document.getElementById('latitude').value = lat;
+              document.getElementById('longitude').value = lon;
+            }
+          })
+          .catch(console.error);
+      }
+    });
+
+    // Submit form
+    document.getElementById("eventForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+
+      const eventData = {
+        title: title.value.trim(),
+        description: description.value.trim(),
+        date: date.value,
+        time: time.value,
+        venue: venue.value.trim(),
+        price: price.value,
+        category: category.value,
+        latitude: latitude.value,
+        longitude: longitude.value
+      };
+
+      try {
+        const res = await fetch("add_event.php", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(eventData)
+        });
+        const result = await res.json();
+
+        if (result.success) {
+          alert("✅ Event added successfully!");
+          window.location.href = "admin_dashboard.html";
+        } else {
+          alert("❌ Failed to add event: " + (result.error || result.message));
+          console.error(result);
+        }
+      } catch (err) {
+        console.error("Network Error:", err);
+        alert("⚠️ Network error — check PHP or path.");
+      }
+    });
+  </script>
+</body>
+</html>

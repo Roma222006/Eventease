@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EventEase - Event Registration</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div id="registrationModal" class="modal" style="display: block;">
+        <div class="modal-content">
+            <span class="close" onclick="cancelRegistration()">&times;</span>
+            <h2>📝 Event Registration</h2>
+            
+            <div id="registrationEventInfo" class="card" style="margin-bottom: 20px; text-align:center;">
+            </div>
+
+            <form id="registrationForm" method="POST">
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="regName">Full Name</label>
+                        <input type="text" id="regName" name="name" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="regEmail">Email Address</label>
+                        <input type="email" id="regEmail" name="email" required>
+                    </div>
+                </div>
+                
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="regPhone">Phone Number</label>
+                        <input type="tel" id="regPhone" name="phone" required pattern="[0-9]{10}">
+                    </div>
+                    <div class="form-group">
+                        <label for="regAge">Age</label>
+                        <input type="number" id="regAge" name="age" min="16" max="100">
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="regOrganization">Organization/Company (Optional)</label>
+                    <input type="text" id="regOrganization" name="organization">
+                </div>
+
+                <div class="form-group">
+                    <label for="regRequirements">Special Requirements</label>
+                    <textarea id="regRequirements" name="requirements" rows="3"></textarea>
+                </div>
+
+                <div style="display: flex; gap: 15px; margin-top: 30px;">
+                    <button type="submit" class="btn">Proceed to Payment</button>
+                    <button type="button" class="btn btn-secondary" onclick="cancelRegistration()">Cancel</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+    // 🧩 Load event info from localStorage
+    document.addEventListener('DOMContentLoaded', () => {
+        const eventId = localStorage.getItem('selectedEventId');
+        console.log("Selected Event ID:", eventId);
+
+        if (!eventId) {
+            document.getElementById('registrationEventInfo').innerHTML =
+                `<p style="color:red; font-weight:bold;">⚠️ No event selected.</p>`;
+            return;
+        }
+
+        // Fetch event details
+        fetch('get_event1.php')
+            .then(response => response.json())
+            .then(data => {
+                if (data.status !== "success" || !data.data || data.data.length === 0) {
+                    document.getElementById('registrationEventInfo').innerHTML =
+                        "<p>Event not found.</p>";
+                    return;
+                }
+
+                // ✅ Ensure eventId is compared correctly (convert to number)
+                const event = data.data.find(e => e.id == parseInt(eventId));
+                console.log("Found Event:", event);
+
+                if (!event) {
+                    document.getElementById('registrationEventInfo').innerHTML =
+                        "<p>Event not found.</p>";
+                    return;
+                }
+
+                // ✅ Show event info on page
+                document.getElementById('registrationEventInfo').innerHTML = `
+                    <h3 style="color:#4e54c8; margin-bottom:5px;">${event.title}</h3>
+                    <p><strong>📅 Date:</strong> ${event.event_date}</p>
+                    <p><strong>📍 Location:</strong> ${event.location}</p>
+                `;
+
+                // ✅ Add hidden input for event_id
+                const hiddenInput = document.createElement('input');
+                hiddenInput.type = 'hidden';
+                hiddenInput.name = 'event_id';
+                hiddenInput.value = event.id;
+                document.getElementById('registrationForm').appendChild(hiddenInput);
+            })
+            .catch(err => {
+                console.error("Error loading event details:", err);
+                document.getElementById('registrationEventInfo').innerHTML =
+                    "<p style='color:red;'>Error loading event details.</p>";
+            });
+    });
+
+    // 🧭 Handle form submission
+    document.getElementById('registrationForm').addEventListener('submit', function(e) {
+        e.preventDefault();
+
+        const formData = new FormData(this);
+
+        // ✅ Debug form data before sending
+        console.log("FormData content:");
+        for (let pair of formData.entries()) {
+            console.log(pair[0] + ': ' + pair[1]);
+        }
+
+        // Send form data to backend
+        fetch('register_event.php', {
+            method: 'POST',
+            body: formData
+        })
+        .then(res => res.json())
+        .then(data => {
+            console.log("Response from backend:", data);
+            if (data.status === "success") {
+                alert("Registration successful! Redirecting to payment...");
+                window.location.href = "payment.html"; // ✅ Redirect to payment page
+            } else {
+                alert("Registration failed: " + data.message);
+            }
+        })
+        .catch(err => {
+            console.error("Error submitting form:", err);
+            alert("An error occurred while registering.");
+        });
+    });
+
+    // 🟢 Cancel and close modal — redirect to user dashboard
+    function cancelRegistration() {
+        document.getElementById("registrationModal").style.display = "none";
+        window.location.href = "user_dashboard.html"; // ✅ change to your events page filename
+    }
+    </script>
+</body>
+</html>

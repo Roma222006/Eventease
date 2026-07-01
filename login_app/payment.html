@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>QR Payment</title>
+<style>
+  body {
+    font-family: Arial, sans-serif;
+    background: linear-gradient(135deg, #667eea, #764ba2, #f093fb);
+    margin: 0;
+    padding: 0;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh;
+  }
+  .card {
+    background: #fff;
+    padding: 25px;
+    border-radius: 15px;
+    width: 400px;
+    box-shadow: 0 8px 20px rgba(0,0,0,0.15);
+    text-align: center;
+  }
+  h2 { color: #2c3e50; }
+  .qr {
+    margin: 20px 0;
+  }
+  .qr img {
+    width: 220px;
+    height: 220px;
+    border-radius: 12px;
+    border: 3px solid #764ba2;
+  }
+  input {
+    width: 100%;
+    padding: 10px;
+    margin-top: 10px;
+    border-radius: 8px;
+    border: 1px solid #ccc;
+  }
+  button {
+    width: 100%;
+    padding: 12px;
+    margin-top: 15px;
+    border: none;
+    border-radius: 8px;
+    font-size: 16px;
+    cursor: pointer;
+  }
+  .btn-pay { background: #27ae60; color: white; }
+  .btn-cancel { background: #c0392b; color: white; margin-top: 10px; }
+</style>
+</head>
+<body>
+
+<div class="card">
+  <h2>📱 Scan & Pay via UPI</h2>
+  <p>Scan the QR below with GPay, Paytm, or PhonePe to make your payment.</p>
+  <div class="qr">
+    <img src="qr1.jpeg" alt="QR Code">
+  </div>
+
+  <input type="text" id="upiId" placeholder="Enter your UPI ID (example@upi)" required>
+  <input type="number" id="amount" placeholder="Enter Amount (e.g. 4235)" required>
+
+  <button class="btn-pay" onclick="makePayment()">Confirm Payment</button>
+  <button class="btn-cancel" onclick="window.location.href='user_dashboard.html'">Cancel</button>
+</div>
+
+<script>
+function makePayment() {
+  const upi_id = document.getElementById('upiId').value.trim();
+  const amount = parseFloat(document.getElementById('amount').value.trim());
+
+  if (!upi_id || !amount) {
+    alert("⚠️ Please fill in all fields.");
+    return;
+  }
+
+  const formData = new FormData();
+  formData.append("name", "Dynamic User");
+  formData.append("method", "UPI");
+  formData.append("upi_id", upi_id);
+  formData.append("amount", amount);
+
+  fetch("payment.php", {
+    method: "POST",
+    body: formData
+  })
+  .then(res => res.json())
+  .then(data => {
+    if (data.status === "success") {
+      alert(data.message);
+      window.location.href = data.redirect;
+    } else {
+      alert(data.message);
+    }
+  })
+  .catch(err => {
+    console.error("Error:", err);
+    alert("⚠️ Server error! Please try again.");
+  });
+}
+</script>
+
+</body>
+</html>
